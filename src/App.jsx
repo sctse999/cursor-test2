@@ -4,38 +4,38 @@ import { User, Building2, Car, Trees, AlertTriangle, Gift, MapPin, Trophy, Dolla
 // --- 遊戲資料設定 ---
 
 const BOARD_SIZE = 20; // 總格子數 (5x5 環狀)
-const INITIAL_MONEY = 20000; // 初始資金 NT$20,000
+const INITIAL_MONEY = 20000; // 初始資金 HK$20,000
 
 // 格子類型: 'start', 'property', 'chance', 'jail', 'parking', 'gotojail'
 const BOARD_DATA = [
   { id: 0, name: '起點', type: 'start', price: 0, rent: 0, icon: <MapPin /> },
-  { id: 1, name: '公館商圈', type: 'property', price: 1500, rent: 300, color: 'bg-orange-100' },
-  { id: 2, name: '師大夜市', type: 'property', price: 1800, rent: 400, color: 'bg-orange-100' },
+  { id: 1, name: '旺角', type: 'property', price: 1500, rent: 300, color: 'bg-orange-100' },
+  { id: 2, name: '廟街夜市', type: 'property', price: 1800, rent: 400, color: 'bg-orange-100' },
   { id: 3, name: '機會', type: 'chance', price: 0, rent: 0, icon: <Gift /> },
-  { id: 4, name: '永康街', type: 'property', price: 2200, rent: 500, color: 'bg-orange-200' },
-  { id: 5, name: '看守所', type: 'jail', price: 0, rent: 0, icon: <AlertTriangle /> }, // 暫停一回合的地方
-  { id: 6, name: '西門町', type: 'property', price: 3000, rent: 700, color: 'bg-pink-100' },
-  { id: 7, name: '華山文創', type: 'property', price: 2800, rent: 600, color: 'bg-pink-100' },
+  { id: 4, name: '蘭桂坊', type: 'property', price: 2200, rent: 500, color: 'bg-orange-200' },
+  { id: 5, name: '監獄', type: 'jail', price: 0, rent: 0, icon: <AlertTriangle /> }, // 暫停一回合的地方
+  { id: 6, name: '銅鑼灣', type: 'property', price: 3000, rent: 700, color: 'bg-pink-100' },
+  { id: 7, name: '中環', type: 'property', price: 2800, rent: 600, color: 'bg-pink-100' },
   { id: 8, name: '命運', type: 'chance', price: 0, rent: 0, icon: <Gift /> },
-  { id: 9, name: '台北車站', type: 'property', price: 3500, rent: 800, color: 'bg-pink-200' },
-  { id: 10, name: '大安森林公園', type: 'parking', price: 0, rent: 0, icon: <Trees /> }, // 休息站
-  { id: 11, name: '圓山飯店', type: 'property', price: 4000, rent: 900, color: 'bg-red-100' },
-  { id: 12, name: '士林夜市', type: 'property', price: 3800, rent: 850, color: 'bg-red-100' },
+  { id: 9, name: '香港站', type: 'property', price: 3500, rent: 800, color: 'bg-pink-200' },
+  { id: 10, name: '維多利亞公園', type: 'parking', price: 0, rent: 0, icon: <Trees /> }, // 休息站
+  { id: 11, name: '半島酒店', type: 'property', price: 4000, rent: 900, color: 'bg-red-100' },
+  { id: 12, name: '尖沙咀', type: 'property', price: 3800, rent: 850, color: 'bg-red-100' },
   { id: 13, name: '機會', type: 'chance', price: 0, rent: 0, icon: <Gift /> },
-  { id: 14, name: '故宮博物院', type: 'property', price: 4500, rent: 1000, color: 'bg-red-200' },
-  { id: 15, name: '市民大道塞車', type: 'gotojail', price: 0, rent: 0, icon: <Car /> }, // 傳送到看守所
-  { id: 16, name: '松山文創', type: 'property', price: 5000, rent: 1100, color: 'bg-blue-100' },
-  { id: 17, name: '國父紀念館', type: 'property', price: 5200, rent: 1200, color: 'bg-blue-100' },
+  { id: 14, name: '香港故宮', type: 'property', price: 4500, rent: 1000, color: 'bg-red-200' },
+  { id: 15, name: '紅隧塞車', type: 'gotojail', price: 0, rent: 0, icon: <Car /> }, // 傳送到監獄
+  { id: 16, name: '海港城', type: 'property', price: 5000, rent: 1100, color: 'bg-blue-100' },
+  { id: 17, name: '香港文化中心', type: 'property', price: 5200, rent: 1200, color: 'bg-blue-100' },
   { id: 18, name: '命運', type: 'chance', price: 0, rent: 0, icon: <Gift /> },
-  { id: 19, name: '台北 101', type: 'property', price: 8000, rent: 2000, color: 'bg-blue-200' },
+  { id: 19, name: '國際金融中心', type: 'property', price: 8000, rent: 2000, color: 'bg-blue-200' },
 ];
 
 const CHANCE_CARDS = [
-  { text: "統一發票中獎！", money: 2000 },
-  { text: "捷運搭過站，浪費了時間。", money: 0, effect: 'pause' },
-  { text: "請大家喝珍珠奶茶。", money: -500, type: 'all' }, // 扣每人
+  { text: "六合彩中獎！", money: 2000 },
+  { text: "地鐵搭過站，浪費了時間。", money: 0, effect: 'pause' },
+  { text: "請大家飲茶。", money: -500, type: 'all' }, // 扣每人
   { text: "路上撿到錢！", money: 1000 },
-  { text: "繳納房屋稅。", money: -1500 },
+  { text: "繳納差餉。", money: -1500 },
   { text: "股票大漲！", money: 3000 },
 ];
 
@@ -104,7 +104,7 @@ const BoardCell = ({ cellData, players, currentTurn }) => {
   );
 };
 
-export default function TaipeiMonopoly() {
+export default function HongKongMonopoly() {
   // --- 遊戲狀態 ---
   const [setupMode, setSetupMode] = useState(true);
   const [playerCount, setPlayerCount] = useState(2);
@@ -113,7 +113,7 @@ export default function TaipeiMonopoly() {
   const [diceValue, setDiceValue] = useState(null);
   const [isRolling, setIsRolling] = useState(false);
   const [gameState, setGameState] = useState('IDLE'); // IDLE, MOVED, ACTION_REQUIRED, END_TURN
-  const [logs, setLogs] = useState(["歡迎來到台北大富翁！請擲骰子開始遊戲。"]);
+  const [logs, setLogs] = useState(["歡迎來到香港大富翁！請擲骰子開始遊戲。"]);
   const [winner, setWinner] = useState(null);
   const logsEndRef = useRef(null);
 
@@ -171,7 +171,7 @@ export default function TaipeiMonopoly() {
     
     // 檢查坐牢
     if (player.isInJail) {
-      addLog(`${player.name} 在看守所反省中...`);
+      addLog(`${player.name} 在監獄反省中...`);
       const newPlayers = [...players];
       newPlayers[currentPlayerIndex].jailTurns -= 1;
       if (newPlayers[currentPlayerIndex].jailTurns <= 0) {
@@ -188,7 +188,7 @@ export default function TaipeiMonopoly() {
     
     // 經過起點獎勵
     if (nextPos < currentPos) {
-      addLog(`${player.name} 經過起點，領取 NT$2000！`);
+      addLog(`${player.name} 經過起點，領取 HK$2000！`);
       updatePlayerMoney(player.id, 2000);
     }
 
@@ -203,7 +203,7 @@ export default function TaipeiMonopoly() {
     addLog(`${player.name} 來到了 ${cell.name}。`);
 
     if (cell.type === 'gotojail') {
-      addLog(`${player.name} 塞車嚴重，直接被送進看守所！`);
+      addLog(`${player.name} 塞車嚴重，直接被送進監獄！`);
       updatePlayerPosition(player.id, 5); // 5 is jail
       const newPlayers = [...players];
       newPlayers[currentPlayerIndex].isInJail = true;
@@ -231,7 +231,7 @@ export default function TaipeiMonopoly() {
           setGameState('END_TURN');
         } else {
           // 支付租金
-          addLog(`這塊地屬於 ${owner.name}，需支付過路費 NT$${cell.rent}。`);
+          addLog(`這塊地屬於 ${owner.name}，需支付過路費 HK$${cell.rent}。`);
           transferMoney(player.id, owner.id, cell.rent);
           setGameState('END_TURN');
         }
@@ -259,7 +259,7 @@ export default function TaipeiMonopoly() {
       const newPlayers = [...players];
       newPlayers[currentPlayerIndex].properties.push(player.position);
       setPlayers(newPlayers);
-      addLog(`${player.name} 花費 NT$${cell.price} 買下了 ${cell.name}！`);
+      addLog(`${player.name} 花費 HK$${cell.price} 買下了 ${cell.name}！`);
       setGameState('END_TURN');
     }
   };
@@ -371,7 +371,7 @@ export default function TaipeiMonopoly() {
       <div className="min-h-screen bg-blue-50 flex flex-col items-center justify-center p-4 font-sans">
         <div className="bg-white p-8 rounded-2xl shadow-xl max-w-md w-full text-center">
           <h1 className="text-4xl font-bold text-blue-600 mb-6 flex items-center justify-center gap-2">
-            <Building2 size={40}/> 台北大富翁
+            <Building2 size={40}/> 香港大富翁
           </h1>
           <div className="mb-8">
             <label className="block text-gray-700 mb-2 text-lg">選擇玩家人數</label>
@@ -509,7 +509,7 @@ export default function TaipeiMonopoly() {
               <div ref={logsEndRef} />
             </div>
 
-            {/* 背景裝飾 (台北意象) */}
+            {/* 背景裝飾 (香港意象) */}
             <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 opacity-5 pointer-events-none">
               <Building2 size={200} />
             </div>
