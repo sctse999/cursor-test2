@@ -39,15 +39,35 @@ const CHANCE_CARDS = [
   { text: "股票大漲！", money: 3000 },
 ];
 
+// 角色定義
+const CHARACTERS = [
+  { id: 0, name: '阿土仔', color: 'bg-red-500', hex: '#ef4444', emoji: '👨‍🌾' },
+  { id: 1, name: '大老千', color: 'bg-blue-500', hex: '#3b82f6', emoji: '🎩' },
+  { id: 2, name: '孫小美', color: 'bg-pink-500', hex: '#ec4899', emoji: '👧' },
+  { id: 3, name: '錢夫人', color: 'bg-purple-500', hex: '#a855f7', emoji: '👩' },
+  { id: 4, name: '黛安娜', color: 'bg-yellow-500', hex: '#eab308', emoji: '👸' },
+  { id: 5, name: '小乖乖', color: 'bg-green-500', hex: '#22c55e', emoji: '🐰' },
+  { id: 6, name: '金太郎', color: 'bg-orange-500', hex: '#f97316', emoji: '🐻' },
+  { id: 7, name: '約翰喬', color: 'bg-indigo-500', hex: '#6366f1', emoji: '👨' },
+];
+
 // --- 元件 ---
 
-const PlayerToken = ({ color }) => (
-  <div className={`w-6 h-6 rounded-full border-2 border-white shadow-md transform -translate-y-1 ${color} flex items-center justify-center`}>
-    <User size={14} className="text-white" />
-  </div>
-);
+const PlayerToken = ({ player, isMoving = false }) => {
+  const character = CHARACTERS.find(c => c.name === player.characterName) || CHARACTERS[0];
+  return (
+    <div 
+      className={`w-6 h-6 rounded-full border-2 border-white shadow-md ${character.color} flex items-center justify-center text-xs transition-all duration-500 ${
+        isMoving ? 'animate-bounce scale-110' : ''
+      }`}
+      title={player.name}
+    >
+      <span className="text-white font-bold">{character.emoji}</span>
+    </div>
+  );
+};
 
-const BoardCell = ({ cellData, players, currentTurn }) => {
+const BoardCell = ({ cellData, players, currentTurn, movingPlayerId = null }) => {
   // 找出在這個格子上的玩家
   const playersHere = players.filter(p => p.position === cellData.id && !p.isBankrupt);
   
@@ -97,7 +117,11 @@ const BoardCell = ({ cellData, players, currentTurn }) => {
       {/* 玩家棋子區域 */}
       <div className="flex flex-wrap justify-center gap-1 mb-1 w-full h-6">
         {playersHere.map(player => (
-          <PlayerToken key={player.id} color={player.color} />
+          <PlayerToken 
+            key={player.id} 
+            player={player} 
+            isMoving={movingPlayerId === player.id}
+          />
         ))}
       </div>
     </div>
@@ -108,6 +132,7 @@ export default function HongKongMonopoly() {
   // --- 遊戲狀態 ---
   const [setupMode, setSetupMode] = useState(true);
   const [playerCount, setPlayerCount] = useState(2);
+  const [selectedCharacters, setSelectedCharacters] = useState([]); // 每個玩家選擇的角色
   const [players, setPlayers] = useState([]);
   const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0);
   const [diceValue, setDiceValue] = useState(null);
@@ -115,6 +140,8 @@ export default function HongKongMonopoly() {
   const [gameState, setGameState] = useState('IDLE'); // IDLE, MOVED, ACTION_REQUIRED, END_TURN
   const [logs, setLogs] = useState(["歡迎來到香港大富翁！請擲骰子開始遊戲。"]);
   const [winner, setWinner] = useState(null);
+  const [movingPlayerId, setMovingPlayerId] = useState(null); // 正在移動的玩家ID
+  const [animatingPath, setAnimatingPath] = useState([]); // 動畫路徑
   const logsEndRef = useRef(null);
 
   // 滾動日誌
@@ -124,24 +151,38 @@ export default function HongKongMonopoly() {
 
   // --- 遊戲邏輯 ---
 
+  const handleCharacterSelect = (playerIndex, characterId) => {
+    const newSelections = [...selectedCharacters];
+    newSelections[playerIndex] = characterId;
+    setSelectedCharacters(newSelections);
+  };
+
   const startGame = () => {
-    const colors = ['bg-red-500', 'bg-blue-500', 'bg-green-500', 'bg-yellow-500'];
-    const hexColors = ['#ef4444', '#3b82f6', '#22c55e', '#eab308'];
-    const newPlayers = Array.from({ length: playerCount }).map((_, i) => ({
-      id: i,
-      name: `玩家 ${i + 1}`,
-      color: colors[i],
-      hex: hexColors[i],
-      money: INITIAL_MONEY,
-      position: 0,
-      properties: [],
-      isBankrupt: false,
-      isInJail: false,
-      jailTurns: 0,
-    }));
+    // 確保所有玩家都選擇了角色
+    if (selectedCharacters.length !== playerCount || selectedCharacters.some(c => c === undefined)) {
+      alert('請為所有玩家選擇角色！');
+      return;
+    }
+
+    const newPlayers = Array.from({ length: playerCount }).map((_, i) => {
+      const character = CHARACTERS[selectedCharacters[i]];
+      return {
+        id: i,
+        name: character.name,
+        characterName: character.name,
+        color: character.color,
+        hex: character.hex,
+        money: INITIAL_MONEY,
+        position: 0,
+        properties: [],
+        isBankrupt: false,
+        isInJail: false,
+        jailTurns: 0,
+      };
+    });
     setPlayers(newPlayers);
     setSetupMode(false);
-    addLog(`遊戲開始！由 玩家 1 先攻。`);
+    addLog(`遊戲開始！由 ${newPlayers[0].name} 先攻。`);
   };
 
   const addLog = (msg) => {
@@ -186,14 +227,37 @@ export default function HongKongMonopoly() {
     let currentPos = player.position;
     let nextPos = (currentPos + steps) % BOARD_SIZE;
     
+    // 計算移動路徑（用於動畫）
+    const path = [];
+    for (let i = 1; i <= steps; i++) {
+      path.push((currentPos + i) % BOARD_SIZE);
+    }
+    
     // 經過起點獎勵
     if (nextPos < currentPos) {
       addLog(`${player.name} 經過起點，領取 HK$2000！`);
       updatePlayerMoney(player.id, 2000);
     }
 
-    updatePlayerPosition(player.id, nextPos);
-    setTimeout(() => handleCellEvent(nextPos), 500);
+    // 動畫移動
+    setMovingPlayerId(player.id);
+    setAnimatingPath(path);
+    
+    // 逐步移動動畫
+    let stepIndex = 0;
+    const moveStep = () => {
+      if (stepIndex < path.length) {
+        updatePlayerPosition(player.id, path[stepIndex]);
+        stepIndex++;
+        setTimeout(moveStep, 200); // 每200ms移動一步
+      } else {
+        // 動畫完成
+        setMovingPlayerId(null);
+        setAnimatingPath([]);
+        setTimeout(() => handleCellEvent(nextPos), 300);
+      }
+    };
+    moveStep();
   };
 
   const handleCellEvent = (pos) => {
@@ -368,18 +432,24 @@ export default function HongKongMonopoly() {
 
   if (setupMode) {
     return (
-      <div className="min-h-screen bg-blue-50 flex flex-col items-center justify-center p-4 font-sans">
-        <div className="bg-white p-8 rounded-2xl shadow-xl max-w-md w-full text-center">
+      <div className="min-h-screen bg-blue-50 flex flex-col items-center justify-center p-4 font-sans overflow-y-auto">
+        <div className="bg-white p-8 rounded-2xl shadow-xl max-w-4xl w-full">
           <h1 className="text-4xl font-bold text-blue-600 mb-6 flex items-center justify-center gap-2">
             <Building2 size={40}/> 香港大富翁
           </h1>
-          <div className="mb-8">
-            <label className="block text-gray-700 mb-2 text-lg">選擇玩家人數</label>
+          
+          {/* 選擇玩家人數 */}
+          <div className="mb-6">
+            <label className="block text-gray-700 mb-3 text-lg font-semibold">選擇玩家人數</label>
             <div className="flex justify-center gap-4">
               {[2, 3, 4].map(num => (
                 <button
                   key={num}
-                  onClick={() => setPlayerCount(num)}
+                  onClick={() => {
+                    setPlayerCount(num);
+                    // 重置角色選擇
+                    setSelectedCharacters(Array(num).fill(undefined));
+                  }}
                   className={`w-12 h-12 rounded-full text-xl font-bold transition-all ${
                     playerCount === num ? 'bg-blue-600 text-white scale-110' : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
                   }`}
@@ -389,9 +459,46 @@ export default function HongKongMonopoly() {
               ))}
             </div>
           </div>
+
+          {/* 角色選擇 */}
+          <div className="mb-6">
+            <label className="block text-gray-700 mb-3 text-lg font-semibold">為每位玩家選擇角色</label>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {Array.from({ length: playerCount }).map((_, playerIndex) => (
+                <div key={playerIndex} className="border-2 border-gray-200 rounded-lg p-4">
+                  <div className="text-sm font-bold text-gray-600 mb-3">玩家 {playerIndex + 1}</div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {CHARACTERS.map(character => {
+                      const isSelected = selectedCharacters[playerIndex] === character.id;
+                      const isUsed = selectedCharacters.some((cid, idx) => idx !== playerIndex && cid === character.id);
+                      return (
+                        <button
+                          key={character.id}
+                          onClick={() => handleCharacterSelect(playerIndex, character.id)}
+                          disabled={isUsed}
+                          className={`p-2 rounded-lg border-2 transition-all text-xs ${
+                            isSelected 
+                              ? 'border-blue-500 bg-blue-50 scale-105' 
+                              : isUsed
+                              ? 'border-gray-200 bg-gray-100 opacity-50 cursor-not-allowed'
+                              : 'border-gray-200 hover:border-blue-300 hover:bg-blue-50'
+                          }`}
+                        >
+                          <div className="text-lg mb-1">{character.emoji}</div>
+                          <div className="font-semibold">{character.name}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
           <button
             onClick={startGame}
-            className="w-full py-3 bg-green-500 hover:bg-green-600 text-white rounded-xl text-xl font-bold shadow-lg transition-all transform hover:scale-105"
+            disabled={selectedCharacters.length !== playerCount || selectedCharacters.some(c => c === undefined)}
+            className="w-full py-3 bg-green-500 hover:bg-green-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-white rounded-xl text-xl font-bold shadow-lg transition-all transform hover:scale-105 disabled:hover:scale-100"
           >
             開始遊戲
           </button>
@@ -426,7 +533,12 @@ export default function HongKongMonopoly() {
           {/* 渲染地圖格子 */}
           {BOARD_DATA.map((cell) => (
             <div key={cell.id} style={getGridStyle(cell.id)} className="w-full h-full">
-              <BoardCell cellData={cell} players={players} currentTurn={currentPlayerIndex} />
+              <BoardCell 
+                cellData={cell} 
+                players={players} 
+                currentTurn={currentPlayerIndex}
+                movingPlayerId={movingPlayerId}
+              />
             </div>
           ))}
 
