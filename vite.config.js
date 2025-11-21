@@ -8,5 +8,5 @@ import react from '@vitejs/plugin-react'
 // - For local development, './' works fine
 export default defineConfig({
   plugins: [react()],
-  base: process.env.VITE_BASE || './',
+  base: process.env.VITE_BASE || '/cursor-test2/',
 })
