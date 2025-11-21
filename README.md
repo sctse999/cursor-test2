@@ -48,13 +48,51 @@ npm run preview
 
 ## 🌐 部署
 
-詳見 [DEPLOYMENT.md](./DEPLOYMENT.md) 了解詳細的部署指南。
+### GitHub Pages（推薦）
 
-### 快速部署到 Vercel
+**方法 1: 使用 GitHub Actions（自動部署）**
 
-1. 推送到 GitHub
-2. 到 [vercel.com](https://vercel.com) 連接 repository
-3. 自動部署完成！
+1. 更新 `vite.config.js` 中的 base 路徑為你的 repository 名稱：
+   ```js
+   base: '/taipei-monopoly/',  // 替換成你的 repository 名稱
+   ```
+
+2. 推送到 GitHub：
+   ```bash
+   git add .
+   git commit -m "Setup GitHub Pages"
+   git push origin main
+   ```
+
+3. 在 GitHub repository 中：
+   - 前往 **Settings** → **Pages**
+   - **Source** 選擇 **GitHub Actions**
+   - 保存設定
+
+4. 完成！網站會在 `https://[username].github.io/[repo-name]/` 上線
+
+**方法 2: 使用 gh-pages（手動部署）**
+
+```bash
+# 使用部署腳本（Linux/Mac）
+./deploy.sh taipei-monopoly
+
+# 或使用 PowerShell（Windows）
+.\deploy.ps1 taipei-monopoly
+
+# 或手動部署
+export VITE_BASE="/taipei-monopoly/"  # Linux/Mac
+# $env:VITE_BASE="/taipei-monopoly/"  # Windows PowerShell
+npm run deploy
+```
+
+然後在 GitHub repository 的 **Settings** → **Pages** 中啟用 `gh-pages` 分支。
+
+📖 詳細說明請見 [GITHUB_PAGES_SETUP.md](./GITHUB_PAGES_SETUP.md)
+
+### 其他部署選項
+
+詳見 [DEPLOYMENT.md](./DEPLOYMENT.md) 了解 Vercel、Netlify 等其他部署方式。
 
 ## 📝 遊戲規則
 
